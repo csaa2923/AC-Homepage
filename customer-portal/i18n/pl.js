@@ -9,16 +9,16 @@
     "itineraryShort": "Podróż",
     "documents": "Dokumenty",
     "service": "Obsługa",
-    "discover": "Odkrywaj",
+    "discover": "Odkryj",
     "mainAria": "Menu główne",
     "appAria": "Menu aplikacji"
   },
   "language": {
     "label": "Język",
-    "de": "Deutsch",
-    "en": "English",
-    "it": "Italiano",
-    "fr": "Français",
+    "de": "Niemiecki",
+    "en": "Angielski",
+    "it": "Włoski",
+    "fr": "Francuski",
     "pl": "Polski"
   },
   "common": {
@@ -36,7 +36,7 @@
     "error": "Coś poszło nie tak.",
     "retry": "Spróbuj ponownie",
     "notAvailable": "Niedostępne",
-    "secureNote": "Ta strona jest dostępna wyłącznie przez osobisty link.",
+    "secureNote": "Dostęp do tej strony jest możliwy wyłącznie za pośrednictwem osobistego linku.",
     "logout": "Wyloguj się",
     "brand": "Alpine Concierge Tirol",
     "guest": "Gość",
@@ -79,20 +79,21 @@
     },
     "status": {
       "published": "Opublikowano",
-      "draft": "W przygotowaniu"
-    }
+      "draft": "Wersja robocza"
+    },
+    "portalTitle": "Osobisty portal gościa | Alpine Concierge Tirol"
   },
   "today": {
     "hero": {
       "eyebrow": "Alpine Concierge Tirol",
       "title": "Witamy",
       "welcome": "Witamy, {name}",
-      "guestWelcome":"Witamy, drodzy goście!",
-      "subtitle": "Twój osobisty przewodnik na dziś."
+      "guestWelcome": "Witamy, drodzy goście!",
+      "subtitle": "Państwa osobisty przewodnik na dziś."
     },
     "focusAria": "Dzisiaj w skrócie",
     "overview": {
-      "title": "Twój dzień w skrócie",
+      "title": "Plan dnia w skrócie",
       "schedule": "Plan dnia",
       "next": "Następny punkt programu",
       "further": "Kolejne punkty programu",
@@ -116,13 +117,14 @@
     "labels": {
       "tripPeriod": "Termin podróży",
       "region": "Region",
-      "companions": "Osoby towarzyszące",
+      "companions": "Uczestnicy podróży",
       "tripStatus": "Status podróży",
       "countdown": "Odliczanie",
       "concierge": "Concierge",
       "customerNumber": "Numer gościa",
       "portal": "Portal",
-      "publication": "Publikacja"
+      "publication": "Publikacja",
+      "companionsUnknown": "Nie podano liczby uczestników"
     },
     "actions": {
       "showDetails": "Zobacz szczegóły",
@@ -131,7 +133,7 @@
     },
     "quick": {
       "eyebrow": "Szybki dostęp",
-      "title": "Dalej",
+      "title": "Przejdź do",
       "itinerary": "Plan podróży",
       "documents": "Dokumenty",
       "contact": "Kontakt",
@@ -144,10 +146,10 @@
     "concierge": {
       "eyebrow": "Concierge",
       "title": "Ważne dzisiaj",
-      "personal": "Twój osobisty concierge",
+      "personal": "Państwa osobisty concierge",
       "personalAria": "Osobisty concierge",
       "currentHintsAria": "Aktualne wskazówki",
-      "timeline": "Plan concierge",
+      "timeline": "Harmonogram dnia",
       "timelineAria": "Plan dnia",
       "liveStatus": "Aktualny status podróży",
       "liveStatusAria": "Aktualny status podróży",
@@ -174,7 +176,7 @@
       "updated": "Aktualizacja: {time}",
       "noLocation": "Nie ustawiono lokalizacji pogodowej",
       "notSet": "Nie ustawiono",
-      "rain": "Deszcz: {value}%",
+      "rain": "Prawdopodobieństwo opadów: {value}%",
       "precipitation": "Opady: {value} mm",
       "wind": "Wiatr: {value} km/h",
       "tempRange": "Od {min}°C do {max}°C",
@@ -193,25 +195,35 @@
         "51": "Lekka mżawka",
         "53": "Mżawka",
         "55": "Silna mżawka",
+        "56": "Lekka marznąca mżawka",
+        "57": "Silna marznąca mżawka",
         "61": "Lekki deszcz",
         "63": "Deszcz",
         "65": "Silny deszcz",
+        "66": "Lekki marznący deszcz",
+        "67": "Silny marznący deszcz",
         "71": "Lekki śnieg",
         "73": "Śnieg",
         "75": "Silny śnieg",
+        "77": "Śnieg ziarnisty",
         "80": "Przelotny deszcz",
         "81": "Przelotne opady",
         "82": "Silne przelotne opady",
+        "85": "Lekkie przelotne opady śniegu",
+        "86": "Silne przelotne opady śniegu",
         "95": "Burza",
+        "96": "Burza z lekkim gradem",
+        "99": "Burza z silnym gradem",
         "fallback": "Dane pogodowe"
       },
       "clothing": {
-        "rain": "Zabierz kurtkę przeciwdeszczową i wodoodporne buty.",
-        "cold": "Zabierz ciepłe warstwy i kurtkę wiatroszczelną.",
+        "rain": "Warto zabrać kurtkę przeciwdeszczową i wodoodporne obuwie.",
+        "cold": "Zalecamy ciepłą odzież warstwową i kurtkę chroniącą przed wiatrem.",
         "wind": "Zalecamy kurtkę wiatroszczelną.",
         "hot": "Zalecamy ochronę przed słońcem i lekką odzież.",
         "layers": "Najlepiej ubrać się warstwowo."
-      }
+      },
+      "coordinatesLocation": "Lokalizacja według współrzędnych: {coords}"
     },
     "status": {
       "eyebrow": "Dalsze informacje",
@@ -235,10 +247,10 @@
     },
     "countdown": {
       "pending": "Termin zostanie podany",
-      "daysUntil": "Do rozpoczęcia podróży: {count} dni",
-      "tomorrow": "Twoja podróż zaczyna się jutro",
-      "today": "Twoja podróż zaczyna się dzisiaj",
-      "past": "Termin podróży minął"
+      "daysUntil": "Do rozpoczęcia podróży pozostało {count} dni",
+      "tomorrow": "Państwa podróż rozpoczyna się jutro",
+      "today": "Państwa podróż rozpoczyna się dziś",
+      "past": "Termin Państwa podróży już minął"
     },
     "next": {
       "empty": "Obecnie brak następnego punktu programu."
@@ -263,7 +275,7 @@
     "hero": {
       "eyebrow": "Alpine Concierge Tirol",
       "title": "Plan podróży",
-      "subtitle": "Twój osobisty przewodnik – dzień po dniu."
+      "subtitle": "Państwa osobisty przewodnik po podróży – dzień po dniu."
     },
     "overview": {
       "aria": "Przegląd podróży",
@@ -274,7 +286,7 @@
     "navigation": {
       "aria": "Wybór dnia",
       "eyebrow": "Dni",
-      "title": "Dni Twojej podróży",
+      "title": "Dni podróży",
       "allDays": "Wszystkie dni",
       "travelDay": "Dzień podróży",
       "arrival": "Przyjazd",
@@ -290,9 +302,9 @@
       "yesterday": "Wczoraj",
       "progress": "Ukończono {done} z {total} punktów programu",
       "oneDay": "1 dzień",
-      "daysNights": "Dni: {days} · {nightsLabel}: {nights}",
-      "night": "Nocleg",
-      "nights": "Noclegi"
+      "daysNights": "{days} dni · {nights} {nightsLabel}",
+      "night": "noc",
+      "nights": "nocy"
     },
     "day": {
       "label": "Dzień {n}",
@@ -354,8 +366,16 @@
       "nextItem": "Następny punkt programu",
       "openDocument": "Otwórz dokument",
       "openDocumentNamed": "Otwórz dokument: {title}",
-      "saveTripCalendar": "Zapisz całą podróż w kalendarzu",
-      "done": "Gotowe"
+      "saveTripCalendar": "Dodaj całą podróż do kalendarza",
+      "done": "Zrealizowano",
+      "saveItemCalendar": "Dodaj do kalendarza",
+      "downloadRoute": "Pobierz trasę",
+      "downloadKml": "Pobierz plik KML",
+      "openKomoot": "Otwórz w Komoot",
+      "openOutdooractive": "Otwórz w Outdooractive",
+      "openTicketQr": "Otwórz bilet / kod QR",
+      "openPdf": "Otwórz plik PDF",
+      "openVoucher": "Otwórz voucher"
     },
     "status": {
       "optional": "Opcjonalnie",
@@ -390,11 +410,12 @@
       "toParking": "{km} km do parkingu",
       "elevationDistance": "Wysokość {elevation} · Odległość {distance}",
       "start": "Początek",
-      "end": "Meta"
+      "end": "Meta",
+      "offlineHint": "Pobierz plik GPX i korzystaj z niego offline w wybranej aplikacji nawigacyjnej."
     },
     "calendar": {
       "eyebrow": "Kalendarz",
-      "title": "Twoja podróż w kalendarzu",
+      "title": "Podróż w kalendarzu",
       "toolbarAria": "Sterowanie kalendarzem",
       "viewAria": "Widok kalendarza",
       "tripView": "Cała podróż",
@@ -410,12 +431,12 @@
     },
     "details": {
       "eyebrow": "Szczegóły",
-      "title": "Twój punkt programu"
+      "title": "Szczegóły punktu programu"
     },
     "bookings": {
       "eyebrow": "Podsumowanie",
       "title": "Potwierdzone usługi",
-      "empty": "Obecnie nie ma widocznych rezerwacji."
+      "empty": "Obecnie nie udostępniono żadnych rezerwacji."
     },
     "empty": {
       "calendar": "Nie dodano jeszcze punktów programu do kalendarza.",
@@ -443,13 +464,13 @@
   "documents": {
     "hero": {
       "eyebrow": "Alpine Concierge Tirol",
-      "title": "Twoje dokumenty podróży",
+      "title": "Dokumenty podróży",
       "subtitle": "Wszystkie ważne dokumenty w jednym miejscu.",
       "intro": "Wszystkie ważne dokumenty w jednym miejscu."
     },
     "overview": {
       "eyebrow": "Przegląd",
-      "title": "Twoje kategorie",
+      "title": "Kategorie dokumentów",
       "copy": "Bilety, vouchery i dokumenty osobiste – uporządkowane tematycznie.",
       "documents": "Dokumenty",
       "travelDocuments": "Dokumenty podróży",
@@ -464,12 +485,12 @@
     },
     "list": {
       "eyebrow": "Dokumenty",
-      "title": "Twoje dokumenty"
+      "title": "Dokumenty dla Państwa"
     },
     "notes": {
       "eyebrow": "Concierge",
       "title": "Pytania dotyczące dokumentów?",
-      "copy": "Jeśli brakuje biletu lub vouchera, skontaktuj się z concierge – chętnie pomożemy."
+      "copy": "Jeśli brakuje biletu lub vouchera, prosimy o kontakt z concierge – chętnie pomożemy."
     },
     "categories": {
       "accommodation": "Zakwaterowanie",
@@ -550,7 +571,7 @@
     },
     "count": {
       "one": "{count} dokument",
-      "other": "Dokumenty: {count}"
+      "other": "Liczba dokumentów: {count}"
     },
     "aria": {
       "view": "Dokumenty",
@@ -568,14 +589,14 @@
   "service": {
     "hero": {
       "eyebrow": "Obsługa",
-      "title": "Twój osobisty concierge",
-      "subtitle": "Jesteśmy do Twojej dyspozycji w sprawie życzeń, pytań i wyjątkowych chwil.",
-      "intro": "Jesteśmy do Twojej dyspozycji w sprawie życzeń, pytań i wyjątkowych chwil."
+      "title": "Państwa osobisty concierge",
+      "subtitle": "Jesteśmy do Państwa dyspozycji w razie pytań, życzeń oraz podczas wyjątkowych chwil podróży.",
+      "intro": "Jesteśmy do Państwa dyspozycji w razie pytań, życzeń oraz podczas wyjątkowych chwil podróży."
     },
     "overview": {
       "eyebrow": "Wsparcie",
-      "title": "Jak możemy Ci pomóc",
-      "copy": "Bezpośrednia pomoc przy programie, zmianach i sprawach praktycznych – wystarczy jeden krok.",
+      "title": "W czym możemy pomóc?",
+      "copy": "Pomoc w organizacji programu, zmianach i sprawach praktycznych – wystarczy się z nami skontaktować.",
       "personalSupport": "Osobiste wsparcie",
       "weAreHere": "Jesteśmy dla Ciebie",
       "individualCare": "Indywidualna opieka",
@@ -588,10 +609,10 @@
     },
     "concierge": {
       "eyebrow": "Concierge",
-      "title": "Twój kontakt",
-      "personalCare": "Osobista opieka",
-      "lead": "Towarzyszymy Ci osobiście – od pierwszego pytania po wyjątkowe chwile na miejscu.",
-      "personalConcierge": "Twój osobisty concierge"
+      "title": "Kontakt do concierge",
+      "personalCare": "Indywidualna opieka",
+      "lead": "Towarzyszymy Państwu osobiście – od pierwszego pytania po wyjątkowe chwile na miejscu.",
+      "personalConcierge": "Państwa osobisty concierge"
     },
     "accommodation": {
       "eyebrow": "Zakwaterowanie",
@@ -607,7 +628,7 @@
     "history": {
       "eyebrow": "Uwagi",
       "title": "Historia zmian",
-      "copy": "Ważne aktualizacje dotyczące podróży – przejrzyście i chronologicznie.",
+      "copy": "Ważne aktualizacje dotyczące podróży w kolejności chronologicznej.",
       "publishedVersion": "Opublikowano wersję {version}"
     },
     "categories": {
@@ -640,7 +661,7 @@
       "openPayment": "Otwórz płatność",
       "downloadPdf": "Pobierz PDF",
       "print": "Drukuj",
-      "saveCalendar": "Zapisz kalendarz"
+      "saveCalendar": "Dodaj do kalendarza"
     },
     "request": {
       "title": "Jak możemy Ci pomóc?",
@@ -675,8 +696,8 @@
       "personalContact": "Kontakt osobisty",
       "responseTime": "Czas odpowiedzi",
       "urgentCases": "W pilnych przypadkach",
-      "emergency": "Kontakt awaryjny",
-      "localEmergency": "Miejscowe numery alarmowe"
+      "emergency": "Kontakt w nagłych wypadkach",
+      "localEmergency": "Numery alarmowe w Austrii"
     },
     "empty": {
       "hotel": "Szczegóły zakwaterowania są przygotowywane i pojawią się tutaj po udostępnieniu.",
@@ -703,13 +724,13 @@
     },
     "wish": {
       "eyebrow": "Concierge",
-      "title": "Moje życzenie",
-      "subtitle": "Powiedz nam, co możemy dla Ciebie zorganizować.",
+      "title": "Państwa życzenia",
+      "subtitle": "Prosimy powiedzieć nam, co możemy dla Państwa zorganizować.",
       "start": "Rozpocznij zapytanie",
-      "loginHint": "Zaloguj się do osobistego portalu, aby przesłać nam życzenie.",
+      "loginHint": "Aby przesłać nam życzenie, należy zalogować się do osobistego portalu.",
       "login": "Przejdź do osobistego logowania",
-      "listTitle": "Twoje życzenia",
-      "listEmpty": "Nie przesłano jeszcze żadnego życzenia.",
+      "listTitle": "Przesłane życzenia",
+      "listEmpty": "Nie przesłano jeszcze żadnych życzeń.",
       "followUpLead": "Otrzymaliśmy już Twoje życzenie. Aby przygotować je idealnie, mamy kilka krótkich pytań uzupełniających.",
       "followUpEmptyLead": "Twój concierge zajmuje się już Twoim życzeniem.",
       "followUpEmpty": "Obecnie nie mamy żadnych otwartych pytań uzupełniających.",
@@ -1119,17 +1140,17 @@
     "hero": {
       "eyebrow": "Concierge",
       "title": "Odkrywaj",
-      "subtitle": "Wyjątkowe rekomendacje na Twój pobyt.",
-      "intro": "Wyjątkowe rekomendacje na Twój pobyt."
+      "subtitle": "Wyjątkowe propozycje na Państwa pobyt.",
+      "intro": "Wyjątkowe propozycje na Państwa pobyt."
     },
     "overview": {
       "eyebrow": "Wybór",
       "title": "Rekomendacje",
-      "personal": "Osobiste",
+      "personal": "Dla Państwa",
       "themes": "Tematy",
-      "categoriesTitle": "Twoje kategorie",
+      "categoriesTitle": "Kategorie atrakcji",
       "region": "Region",
-      "surroundings": "Twoja okolica",
+      "surroundings": "Okolica",
       "selectedForYou": "Wybrane specjalnie dla Ciebie",
       "ourRecommendations": "Nasze rekomendacje",
       "specialExperiences": "Wyjątkowe przeżycia",
@@ -1148,8 +1169,8 @@
     "recommendations": {
       "featuredTitle": "Dziś polecamy",
       "featuredEyebrow": "Dziś polecamy…",
-      "regionCopy": "Osobiście wybrane pomysły na Twój pobyt – spokojne, regionalne i dopasowane do podróży.",
-      "regionFallback": "Twój region",
+      "regionCopy": "Starannie wybrane propozycje w okolicy – dopasowane do Państwa podróży.",
+      "regionFallback": "Okolica pobytu",
       "surroundingsEyebrow": "Okolica"
     },
     "categories": {
@@ -1201,7 +1222,7 @@
     "actions": {
       "learnMore": "Dowiedz się więcej",
       "navigation": "Nawigacja",
-      "openRegionMaps": "Otwórz region w Mapach",
+      "openRegionMaps": "Otwórz mapę okolicy",
       "startNavigation": "Rozpocznij nawigację",
       "showDetails": "Zobacz szczegóły",
       "openRoute": "Otwórz trasę",
@@ -1256,8 +1277,8 @@
       "unavailable": "Trasa niedostępna"
     },
     "empty": {
-      "title": "Nie ma jeszcze rekomendacji",
-      "copy": "Osobiste wskazówki pojawią się tu po udostępnieniu.",
+      "title": "Brak rekomendacji",
+      "copy": "Indywidualne propozycje pojawią się tutaj po ich udostępnieniu.",
       "none": "Brak dostępnych rekomendacji",
       "preparing": "Twoje rekomendacje są przygotowywane",
       "noMatch": "Obecnie nie znaleziono pasujących przeżyć",

@@ -214,7 +214,7 @@
     const lib=i18nLib();
     if(lib?.normalizeLanguage)return lib.normalizeLanguage(value);
     const raw=String(value||"").trim().toLowerCase().split(/[-_]/)[0];
-    return ["de","en","it","fr"].includes(raw)?raw:"de";
+    return ["de","en","it","fr","pl"].includes(raw)?raw:"de";
   }
 
   function syncAppViewLabels(){
@@ -264,7 +264,7 @@
       else btn.removeAttribute("aria-current");
       const code=normalizePortalLanguage(btn.getAttribute("data-portal-lang"));
       const titleKey=`language.${code}`;
-      const title=t(titleKey);
+      const title=code==="pl"?"Polski":t(titleKey);
       if(title&&title!==titleKey)btn.setAttribute("title",title);
     });
   }
@@ -272,6 +272,8 @@
   function resolvePortalLanguageFromContext(){
     const lib=i18nLib();
     const customerLanguage=customer?.portalLanguage||customer?.language||"";
+    const chosen=lib?.readStoredLanguage?.();
+    if(customer&&chosen)return chosen;
     if(lib?.resolveLanguage){
       return lib.resolveLanguage({
         customerLanguage,
@@ -368,6 +370,8 @@
   function travelProgressStepLabel(step){
     const index=travelProgressSteps.indexOf(step);
     if(index>=0)return t(travelProgressStepKeys[index]);
+    if(step==="Entwurf"&&i18nLib()?.getLanguage?.()==="pl")return t("common.status.draft");
+    if(step==="Veröffentlicht")return t("common.status.published");
     return String(step||"");
   }
 
@@ -1588,7 +1592,7 @@
     if(includeSecondary){
       if(actions.komoot.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.komoot.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.komoot.label)}</a>`);
       if(actions.outdooractive.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.outdooractive.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.outdooractive.label)}</a>`);
-      if(actions.calendar.show)buttons.push(`<button class="button soft" type="button" data-calendar-id="${escapeHtml(item.id)}">${escapeHtml(actions.calendar.label)}</button>`);
+      if(actions.calendar.show)buttons.push(`<button class="button soft" type="button" data-calendar-id="${escapeHtml(item.id)}">${escapeHtml(t("service.actions.saveCalendar"))}</button>`);
       if(actions.ticketQr.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.ticketQr.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.ticketQr.label)}</a>`);
       if(actions.ticketPdf.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.ticketPdf.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.ticketPdf.label)}</a>`);
       if(actions.voucher.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.voucher.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.voucher.label)}</a>`);
@@ -2311,8 +2315,45 @@
     return formatDateValue(item.dateValue);
   }
 
+  // Localized view only: never mutate the published program or booking data.
+  // Optional translated text uses separate EN:/PL: paragraphs.
+  function localizedProgramItem(item){
+    const lang=i18nLib()?.getLanguage?.()||"de";
+    if(!["en","pl"].includes(lang))return item;
+    const raw=String(item.description||"");
+    const markers=[...raw.matchAll(/(?:^|\n)[ \t]*(EN|PL):[ \t]*/g)];
+    if(!markers.length)return item;
+    const translations={};
+    markers.forEach((match,index)=>{
+      translations[match[1].toLowerCase()]=raw.slice(match.index+match[0].length,markers[index+1]?.index??raw.length).trim();
+    });
+    const translated=translations[lang];
+    if(!translated)return item;
+    const split=translated.search(/\.\s+(?=[\p{Lu}])/u);
+    const title=(split>=0?translated.slice(0,split):translated).replace(/\.$/,"").trim();
+    const remainder=split>=0?translated.slice(split+1).trim():"";
+    // Translated paragraphs already contain the title and note. Keep the whole
+    // translation where there is no sentence boundary; preserve original source
+    // text via the German view and unchanged published payload.
+    return {...item,title:title||item.title,description:remainder||translated,
+      notes:item.notes?(remainder||translated):item.notes};
+  }
+
+  function programCategoryLabel(value){
+    const raw=String(value||"").trim();
+    const lang=i18nLib()?.getLanguage?.()||"de";
+    const labels={
+      fruehstueck:["Breakfast","Śniadanie"],frühstück:["Breakfast","Śniadanie"],
+      mittagessen:["Lunch","Lunch"],abendessen:["Dinner","Kolacja"],
+      ticket:["Ticket","Bilet"],aktivitaet:["Activity","Aktywność"],aktivität:["Activity","Aktywność"],
+      shopping:["Shopping","Zakupy"],termin:["Appointment","Spotkanie"],
+      restaurant:["Restaurant","Restauracja"],freizeit:["Leisure","Czas wolny"],transfer:["Transfer","Transfer"]
+    };
+    return ["en","pl"].includes(lang)?labels[raw.toLowerCase()]?.[lang==="pl"?1:0]||raw:raw;
+  }
+
   function programItems(){
-    return [...customer.program].sort((a,b)=>`${a.dateValue||a.date} ${a.startTime}`.localeCompare(`${b.dateValue||b.date} ${b.startTime}`));
+    return customer.program.map(localizedProgramItem).sort((a,b)=>`${a.dateValue||a.date} ${a.startTime}`.localeCompare(`${b.dateValue||b.date} ${b.startTime}`));
   }
 
   function programStatusLabel(item){
@@ -2432,7 +2473,7 @@
     const timeLabel=continuation?t("itinerary.calendar.allDay"):item.startTime;
     const titleLabel=continuation?`${item.title} ${t("itinerary.status.continuation")}`:item.title;
     const statusLabel=displayProgramStatus(item);
-    const categoryLabel=String(item.category||"").trim();
+    const categoryLabel=programCategoryLabel(item.category);
     const accessibleLabel=[timeLabel,titleLabel,categoryLabel,statusLabel].filter(Boolean).join(", ");
     return `
       <a class="calendar-event ${item.colorClass||"type-concierge"}${continuation?" is-continuation":""}" href="#${detailId(item)}" style="top:${placement.top}px;height:${placement.height}px" aria-label="${escapeHtml(accessibleLabel)}" title="${escapeHtml(titleLabel)}">
@@ -2485,12 +2526,12 @@
       [t("today.labels.tripPeriod"),tripPeriod()],
       [t("today.labels.region"),customer.region],
       [t("today.labels.companions"),customer.companions],
-      [t("today.labels.tripStatus"),customer.status],
+      [t("today.labels.tripStatus"),travelProgressStepLabel(customer.status)],
       [t("today.labels.countdown"),daysUntil(customer.startDate||customer.startDatePlain)],
       [t("today.labels.concierge"),customer.concierge],
       ...(customerNumber?[[t("today.labels.customerNumber"),customerNumber]]:[]),
       [t("today.labels.portal"),t("common.version",{version:customer.version||"1.0"})],
-      [t("today.labels.publication"),customer.publicationState]
+      [t("today.labels.publication"),travelProgressStepLabel(customer.publicationState)]
     ].filter(([,value])=>hasDisplayValue(value));
     setHtml("heroMeta",items.map(([label,value])=>`<div class="meta-item"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`).join(""));
   }
@@ -2683,11 +2724,11 @@
   function renderOverallTimeline(){
     setHtml("overallTimeline",programItems().map(item=>`
       <a class="timeline-link" href="#${detailId(item)}">
-        <span class="timeline-date">${itemDate(item)}</span>
-        <span class="timeline-time">${item.startTime||""}</span>
-        <span class="timeline-title">${item.title||""}</span>
-        <span class="timeline-place">${item.meetingPoint||""}</span>
-        <span class="tag">${displayProgramStatus(item)}</span>
+        <span class="timeline-date">${escapeHtml(itemDate(item))}</span>
+        <span class="timeline-time">${escapeHtml(item.startTime||"")}</span>
+        <span class="timeline-title">${escapeHtml(item.title||"")}</span>
+        <span class="timeline-place">${escapeHtml(item.meetingPoint||"")}</span>
+        <span class="tag">${escapeHtml(displayProgramStatus(item))}</span>
       </a>
     `).join(""));
   }
@@ -2705,6 +2746,7 @@
     const model=lib.resolveConciergeForPortal({
       customer,
       days:groupedProgram(),
+      language:["de","en","pl"].includes(i18nLib()?.getLanguage?.())?i18nLib().getLanguage():undefined,
       weatherForDate,
       now:new Date()
     });
@@ -2863,7 +2905,7 @@
     const timeRange=[item.startTime,item.endTime].filter(hasMeaningfulValue).join(" – ");
     return [
       [t("itinerary.labels.time"),timeRange],
-      [t("itinerary.labels.category"),item.category],
+      [t("itinerary.labels.category"),programCategoryLabel(item.category)],
       [t("itinerary.labels.location"),item.location||item.address||item.locationAddress||""],
       [t("itinerary.labels.duration"),item.duration],
       [t("itinerary.labels.meetingPoint"),item.meetingPoint],
@@ -3045,7 +3087,7 @@
                   ${done?`<button class="itinerary-card-heading itinerary-completed-toggle" type="button" data-completed-item-toggle="${escapeHtml(item.id)}" aria-expanded="${expanded?"true":"false"}" aria-controls="${escapeHtml(bodyId)}">`:`<div class="itinerary-card-heading">`}
                     <p class="itinerary-time">${escapeHtml(item.startTime||"")}${item.endTime?` – ${escapeHtml(item.endTime)}`:""}</p>
                     <h4>${escapeHtml(item.title||"")}</h4>
-                    <p class="itinerary-tags"><span class="tag">${escapeHtml([item.category||t("itinerary.labels.programItem"),compactStatus].filter(hasDisplayValue).join(" · "))}</span></p>
+                    <p class="itinerary-tags"><span class="tag">${escapeHtml([programCategoryLabel(item.category)||t("itinerary.labels.programItem"),compactStatus].filter(hasDisplayValue).join(" · "))}</span></p>
                     ${done?`<span class="itinerary-completed-toggle-label">${escapeHtml(t(expanded?"itinerary.actions.hideDetails":"itinerary.actions.showDetails"))}</span>`:""}
                   ${done?`</button>`:`</div>`}
                 </div>
@@ -3086,7 +3128,7 @@
           <article class="program-detail-card is-completed" id="${detailId(item)}" aria-label="${escapeHtml(t("itinerary.status.completed"))}">
             <p class="eyebrow program-detail-eyebrow">✓ ${escapeHtml(t("itinerary.status.completed"))}</p>
             <h3>${escapeHtml(item.title||"")}</h3>
-            <p class="program-detail-completed-summary">${escapeHtml([item.startTime||"",item.category||t("itinerary.labels.programItem")].filter(Boolean).join(" · "))}</p>
+            <p class="program-detail-completed-summary">${escapeHtml([item.startTime||"",programCategoryLabel(item.category)||t("itinerary.labels.programItem")].filter(Boolean).join(" · "))}</p>
           </article>
         `;
       }
@@ -3122,7 +3164,7 @@
       const statusLabel=displayProgramStatus(item);
       return `
         <article class="program-detail-card" id="${detailId(item)}">
-          <p class="eyebrow program-detail-eyebrow">${escapeHtml([item.category,statusLabel].filter(hasDisplayValue).join(" · ")||t("itinerary.labels.programItem"))}</p>
+          <p class="eyebrow program-detail-eyebrow">${escapeHtml([programCategoryLabel(item.category),statusLabel].filter(hasDisplayValue).join(" · ")||t("itinerary.labels.programItem"))}</p>
           <h3>${escapeHtml(item.title||"")}</h3>
           ${primaryMeta}
           <p class="program-detail-copy">${escapeHtml(item.description||"")}</p>
@@ -3715,7 +3757,7 @@
 
       const calendarButton=event.target.closest("[data-calendar-id]");
       if(calendarButton){
-        const item=customer.program.find(entry=>entry.id===calendarButton.dataset.calendarId);
+        const item=programItems().find(entry=>entry.id===calendarButton.dataset.calendarId);
         if(item)downloadCalendar(item);
         return;
       }
@@ -3748,7 +3790,7 @@
     text("portalTitle",portalGreetingName?t("today.hero.welcome",{name:portalGreetingName}):t("today.hero.title"));
     text("tripTitle",customer.tripName||customer.tripTitle||"");
     text("portalVersion",t("common.version",{version:customer.version||"1.0"}));
-    text("publicationStatus",t("today.status.label",{status:customer.status||t("today.status.defaultStatus")}));
+    text("publicationStatus",t("today.status.label",{status:travelProgressStepLabel(customer.status)||t("today.status.defaultStatus")}));
     text("updatedAt",t("today.status.updated",{date:customer.updatedAt||""}));
     safeRender("itineraryOverview",renderItineraryOverview);
     const whatsappHero=el("whatsappHero");

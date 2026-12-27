@@ -20,7 +20,7 @@
   const SEASONS=["all","spring","summer","autumn","winter"];
   const WEATHER_MODES=["any","good","bad","rain","storm","hot","cold"];
   const CATEGORIES=["general","tip","food","viewpoint","family","evening","indoor","warning","hike","event","transport"];
-  const LANGUAGES=["de","en"];
+  const LANGUAGES=["de","en","pl"];
 
   const BAD_WEATHER_CODES=new Set([51,53,55,61,63,65,66,67,80,81,82,95,96,99]);
   const GOOD_WEATHER_CODES=new Set([0,1,2]);
@@ -44,6 +44,11 @@
     {id:"bar",label:"Bar",category:"evening"},
     {id:"music",label:"Live-Musik",category:"event"}
   ];
+
+  function polishConciergeLabel(label){
+    const labels={"Museum":"Muzeum","Therme":"Termy","Schaukaeserei":"Pokazowa serowarnia","Altstadtbummel":"Spacer po starówce","Cafe":"Kawiarnia","Indoor-Aktivitaet":"Aktywność w pomieszczeniu","Wellness":"Wellness","Shopping":"Zakupy","Restaurant":"Restauracja","Sonnenuntergang":"Zachód słońca","Veranstaltung":"Wydarzenie","Abendspaziergang":"Wieczorny spacer","Bar":"Bar","Live-Musik":"Muzyka na żywo","Familie":"Rodzina","Paar":"Para","Senior":"Senior","Luxus":"Luksus","Sport":"Sport","Kulinarik":"Kulinaria","Natur":"Natura","Kinder":"Dzieci","Wetter":"Pogoda","Wanderung":"Wędrówka","Transfer":"Transfer","Hotel":"Hotel","Tickets":"Bilety","Bus":"Autobus","Bergbahn":"Kolejka górska","Treffpunkt":"Miejsce spotkania","Hinweis":"Wskazówka","Programmpunkt":"Punkt programu"};
+    return labels[label]||label;
+  }
 
   function text(value){
     return String(value??"").trim();
@@ -99,6 +104,7 @@
   }
 
   function greetingPrefix(bucket,language){
+    if(language==="pl")return bucket==="evening"?"Dobry wieczór":"Dzień dobry";
     if(language==="en"){
       if(bucket==="morning")return "Good morning";
       if(bucket==="evening")return "Good evening";
@@ -119,6 +125,7 @@
   function languageFallback(customer){
     const lang=normalizeKey(customer?.language||customer?.contact?.language||customer?.portalLanguage||"de");
     if(lang.startsWith("en")||lang==="english")return "en";
+    if(lang==="pl"||lang.startsWith("pl-")||lang==="polski"||lang==="polish")return "pl";
     return "de";
   }
 
@@ -314,7 +321,16 @@
     const tempMax=toNumber(weather?.tempMax);
     const condition=text(weather?.condition||weather?.summary);
 
-    if(language==="en"){
+    if(language==="pl"){
+      if(weatherMode==="good"&&hike)lines.push("Dzisiaj zapowiada się świetna pogoda na wędrówki.");
+      else if(isBadWeather(weatherMode))lines.push("Dzisiaj możliwa jest zmienna pogoda – przygotowaliśmy alternatywy w pomieszczeniach.");
+      else if(condition)lines.push(`Dzisiejsza prognoza: ${condition}.`);
+      if(hike&&weatherMode==="good")lines.push("Zalecamy rozpoczęcie między 08:30 a 09:30.");
+      if(tempMax!=null&&tempMax>=24&&hike)lines.push("Pamiętaj o zabraniu odpowiedniej ilości wody.");
+      if(rain>=40&&rain<70)lines.push("Później możliwe są przelotne opady.");
+      if(elevationM!=null&&elevationM>=1800)lines.push("Wyżej może być chłodniej i wietrzniej.");
+      if(season==="winter")lines.push("Sprawdź godziny otwarcia kolejek górskich.");
+    }else if(language==="en"){
       if(weatherMode==="good"&&hike)lines.push("Today looks like excellent hiking weather.");
       else if(isBadWeather(weatherMode))lines.push("Expect unsettled weather today — indoor options are ready.");
       else if(condition)lines.push(`Today's outlook: ${condition}.`);
@@ -352,7 +368,8 @@
     const wind=toNumber(weather?.wind)??0;
     const hike=dayHasHike(items);
     const push=(de,en)=>{
-      hints.push({icon:"✓",text:language==="en"?en:de});
+      const polish={"Ideal long-distance views today.":"Dzisiaj idealna widoczność.","Quieter trails this morning.":"Dziś rano na szlakach jest spokojniej.","Strong UV.":"Silne promieniowanie UV.","Thunderstorm risk.":"Ryzyko burzy.","Elevated rain chance.":"Podwyższone prawdopodobieństwo deszczu.","Windy on exposed sections.":"Wiatr na odsłoniętych odcinkach.","Mountain lifts may close earlier.":"Kolejki górskie mogą zamykać się wcześniej.","Local event today.":"Dzisiaj lokalne wydarzenie.","Hut closed today.":"Schronisko dziś nieczynne.","Drinking water along the route.":"Woda pitna na trasie.","Alternative route recommended.":"Zalecana trasa alternatywna.","Plan a family-friendly pace.":"Zaplanuj tempo odpowiednie dla rodziny.","Mind the altitude.":"Zwróć uwagę na wysokość."};
+      hints.push({icon:"✓",text:language==="pl"?(polish[en]||en):language==="en"?en:de});
     };
 
     if(weatherMode==="good"&&hike)push("Heute ideale Fernsicht.","Ideal long-distance views today.");
@@ -383,26 +400,26 @@
     if(!weather)return status;
     const condition=text(weather.condition||weather.summary);
     const symbol=text(weather.symbol||weather.icon||"☀");
-    if(condition)status.push({key:"weather",icon:symbol||"☀",label:language==="en"?"Weather":"Wetter",value:condition});
+    if(condition)status.push({key:"weather",icon:symbol||"☀",label:language==="pl"?"Pogoda":language==="en"?"Weather":"Wetter",value:condition});
     const tempMin=toNumber(weather.tempMin);
     const tempMax=toNumber(weather.tempMax);
     if(tempMin!=null&&tempMax!=null){
-      status.push({key:"temp",icon:"🌡",label:language==="en"?"Temperature":"Temperatur",value:`${Math.round(tempMin)}–${Math.round(tempMax)}°C`});
+      status.push({key:"temp",icon:"🌡",label:language==="pl"?"Temperatura":language==="en"?"Temperature":"Temperatur",value:`${Math.round(tempMin)}–${Math.round(tempMax)}°C`});
     }
     const rain=toNumber(weather.rainProbability);
-    if(rain!=null)status.push({key:"rain",icon:"🌧",label:language==="en"?"Rain":"Regenwahrscheinlichkeit",value:`${Math.round(rain)}%`});
+    if(rain!=null)status.push({key:"rain",icon:"🌧",label:language==="pl"?"Deszcz":language==="en"?"Rain":"Regenwahrscheinlichkeit",value:`${Math.round(rain)}%`});
     const wind=toNumber(weather.wind);
-    if(wind!=null)status.push({key:"wind",icon:"🌬",label:language==="en"?"Wind":"Wind",value:`${Math.round(wind)} km/h`});
+    if(wind!=null)status.push({key:"wind",icon:"🌬",label:language==="pl"?"Wiatr":language==="en"?"Wind":"Wind",value:`${Math.round(wind)} km/h`});
 
     const blob=(Array.isArray(items)?items:[]).map(itemTextBlob).join(" ");
     if(/bergbahn|seilbahn|gondel|bahn/.test(blob)){
-      status.push({key:"lifts",icon:"🚠",label:language==="en"?"Mountain lifts":"Bergbahnen",value:language==="en"?"In today's plan":"Im Tagesprogramm"});
+      status.push({key:"lifts",icon:"🚠",label:language==="pl"?"Kolejki górskie":language==="en"?"Mountain lifts":"Bergbahnen",value:language==="pl"?"W dzisiejszym planie":language==="en"?"In today's plan":"Im Tagesprogramm"});
     }
     if(/bus|oeff|öff|bahnsteig|haltestelle/.test(blob)){
-      status.push({key:"transit",icon:"🚌",label:language==="en"?"Transit":"Oeffis",value:language==="en"?"In today's plan":"Im Tagesprogramm"});
+      status.push({key:"transit",icon:"🚌",label:language==="pl"?"Transport publiczny":language==="en"?"Transit":"Oeffis",value:language==="pl"?"W dzisiejszym planie":language==="en"?"In today's plan":"Im Tagesprogramm"});
     }
     if(isBadWeather(weatherModeFromDay(weather))){
-      status.push({key:"warning",icon:"⚠",label:language==="en"?"Warning":"Warnungen",value:language==="en"?"Unsettled weather":"Unbestaendiges Wetter"});
+      status.push({key:"warning",icon:"⚠",label:language==="pl"?"Ostrzeżenie":language==="en"?"Warning":"Warnungen",value:language==="pl"?"Zmienna pogoda":language==="en"?"Unsettled weather":"Unbestaendiges Wetter"});
     }
     return status;
   }
@@ -416,26 +433,26 @@
     const hut= (Array.isArray(items)?items:[]).find(item=>/huette|hütte|alm/.test(itemTextBlob(item)));
 
     if(hike&&weatherMode==="good"&&first){
-      tips.push(language==="en"?"Start 15 minutes earlier.":"15 Minuten frueher starten.");
+      tips.push(language==="pl"?"Wyrusz 15 minut wcześniej.":language==="en"?"Start 15 minutes earlier.":"15 Minuten frueher starten.");
     }
     if(hike&&hut){
-      tips.push(language==="en"
+      tips.push(language==="pl"?`Najlepiej zaplanować lunch w ${text(hut.title)||"schronisku"}.`:language==="en"
         ?`Lunch stop better at ${text(hut.title)||"the hut"}.`
         :`Mittagspause besser auf ${text(hut.title)||"der Huette"}.`);
     }else if(restaurant){
-      tips.push(language==="en"?"Reserve the restaurant in advance.":"Restaurant vorher reservieren.");
+      tips.push(language==="pl"?"Zarezerwuj restaurację z wyprzedzeniem.":language==="en"?"Reserve the restaurant in advance.":"Restaurant vorher reservieren.");
     }
     if(transfer){
-      tips.push(language==="en"?"Allow buffer time for the transfer.":"Pufferzeit fuer den Transfer einplanen.");
+      tips.push(language==="pl"?"Zaplanuj zapas czasu na transfer.":language==="en"?"Allow buffer time for the transfer.":"Pufferzeit fuer den Transfer einplanen.");
     }
     if((Array.isArray(items)?items:[]).some(item=>/bus|haltestelle/.test(itemTextBlob(item)))){
-      tips.push(language==="en"?"Check the closer bus stop.":"Bushaltestelle naeher pruefen.");
+      tips.push(language==="pl"?"Sprawdź bliższy przystanek autobusowy.":language==="en"?"Check the closer bus stop.":"Bushaltestelle naeher pruefen.");
     }
     if(profile==="family"||profile==="kids"){
-      tips.push(language==="en"?"Plan a short rest after the hike.":"Kurze Pause nach der Wanderung einplanen.");
+      tips.push(language==="pl"?"Zaplanuj krótki odpoczynek po wędrówce.":language==="en"?"Plan a short rest after the hike.":"Kurze Pause nach der Wanderung einplanen.");
     }
     if(profile==="luxury"&&restaurant){
-      tips.push(language==="en"?"Ask your concierge for a preferred table.":"Bevorzugten Tisch ueber den Concierge anfragen.");
+      tips.push(language==="pl"?"Zapytaj concierge o preferowany stolik.":language==="en"?"Ask your concierge for a preferred table.":"Bevorzugten Tisch ueber den Concierge anfragen.");
     }
     return tips.slice(0,4);
   }
@@ -446,10 +463,10 @@
     const alternatives=INDOOR_ALTERNATIVES
       .slice()
       .sort((a,b)=>(preferred.has(a.category)?0:1)-(preferred.has(b.category)?0:1))
-      .map(item=>({id:item.id,label:item.label,category:item.category}));
+      .map(item=>({id:item.id,label:language==="pl"?polishConciergeLabel(item.label):item.label,category:item.category}));
     return {
       show:true,
-      title:language==="en"?"Bad-weather alternatives":"Schlechtwetter-Alternativen",
+      title:language==="pl"?"Alternatywy na niepogodę":language==="en"?"Bad-weather alternatives":"Schlechtwetter-Alternativen",
       alternatives
     };
   }
@@ -463,10 +480,10 @@
       .slice()
       .sort((a,b)=>(preferred.has(a.category)?0:1)-(preferred.has(b.category)?0:1))
       .slice(0,4)
-      .map(item=>({id:item.id,label:item.label,category:item.category}));
+      .map(item=>({id:item.id,label:language==="pl"?polishConciergeLabel(item.label):item.label,category:item.category}));
     return {
       show:true,
-      title:language==="en"?"This evening we recommend…":"Heute Abend empfehlen wir…",
+      title:language==="pl"?"Na dzisiejszy wieczór polecamy…":language==="en"?"This evening we recommend…":"Heute Abend empfehlen wir…",
       items:[...fromAdmin.map(tip=>({id:tip.id,label:tip.text,category:tip.category})),...base].slice(0,6)
     };
   }
@@ -555,10 +572,10 @@
           sort:0,
           icon:TIMELINE_KINDS.weather.icon,
           kind:"weather",
-          label:language==="en"?"Weather":TIMELINE_KINDS.weather.label,
+          label:language==="pl"?"Pogoda":language==="en"?"Weather":TIMELINE_KINDS.weather.label,
           title:value,
           text:isBadWeather(weatherMode)
-            ?(language==="en"?"Unsettled conditions today.":"Heute unbestaendiges Wetter.")
+            ?(language==="pl"?"Dzisiaj zmienne warunki pogodowe.":language==="en"?"Unsettled conditions today.":"Heute unbestaendiges Wetter.")
             :""
         });
       }
@@ -579,7 +596,7 @@
         sort:minutes==null?900+index:minutes,
         icon:meta.icon,
         kind,
-        label:language==="en"?kind:meta.label,
+        label:language==="pl"?polishConciergeLabel(meta.label):language==="en"?kind:meta.label,
         title,
         text:detail,
         priority:reminder.priority,
@@ -603,7 +620,7 @@
       candidates.push({
         id:"timed-weather",
         icon:"⚠",
-        text:language==="en"?"Weather warning for today.":"Schlechtwetterwarnung fuer heute.",
+        text:language==="pl"?"Ostrzeżenie pogodowe na dziś.":language==="en"?"Weather warning for today.":"Schlechtwetterwarnung fuer heute.",
         priority:5,
         source:"weather",
         dueInMinutes:0
@@ -616,8 +633,8 @@
         id:"timed-evening",
         icon:"🍽",
         text:first
-          ?(language==="en"?`This evening: ${first}`:`Heute Abend: ${first}`)
-          :(language==="en"?"Evening recommendations are ready.":"Abendempfehlungen sind bereit."),
+          ?(language==="pl"?`Dziś wieczorem: ${first}`:language==="en"?`This evening: ${first}`:`Heute Abend: ${first}`)
+          :(language==="pl"?"Propozycje na wieczór są gotowe.":language==="en"?"Evening recommendations are ready.":"Abendempfehlungen sind bereit."),
         priority:3,
         source:"evening",
         dueInMinutes:Math.max(0,(18*60)-nowMinutes)
@@ -644,7 +661,7 @@
       if(dueIn>reminder.minutes||dueIn<-10)return;
       const title=text(item.title)||(TIMELINE_KINDS[reminder.kind]?.label||"Programmpunkt");
       const custom=reminder.hint;
-      const defaultText=language==="en"
+      const defaultText=language==="pl"?`${title} – za ${Math.max(0,dueIn)} min.`:language==="en"
         ?`${title} starts in ${Math.max(0,dueIn)} min.`
         :`${title} in ${Math.max(0,dueIn)} Min.`;
       candidates.push({
@@ -755,7 +772,7 @@
       timedHints,
       adminTips:adminTips.map(tip=>({id:tip.id,text:tip.text,category:tip.category,priority:tip.priority})),
       profile,
-      profileLabel:TRAVEL_PROFILES[profile]?.label||profile,
+      profileLabel:language==="pl"?polishConciergeLabel(TRAVEL_PROFILES[profile]?.label||profile):(TRAVEL_PROFILES[profile]?.label||profile),
       language,
       season,
       weatherMode,
@@ -763,7 +780,7 @@
     };
   }
 
-  function resolveConciergeForPortal({customer,days,weatherForDate,now}={}){
+  function resolveConciergeForPortal({customer,days,weatherForDate,now,language}={}){
     const list=Array.isArray(days)?days:[];
     const moment=now instanceof Date?now:new Date();
     const todayKey=dateKey(moment);
@@ -775,7 +792,7 @@
       })||list[0]||null;
     }
     if(!focus){
-      return resolveConciergeDay({customer,now:moment,items:[],weather:null});
+      return resolveConciergeDay({customer,now:moment,items:[],weather:null,language});
     }
     const weather=typeof weatherForDate==="function"
       ?weatherForDate(focus.dateValue||focus.date||"")
@@ -783,6 +800,7 @@
     return resolveConciergeDay({
       customer,
       now:moment,
+      language,
       day:focus,
       items:focus.items||[],
       weather,

@@ -2769,7 +2769,7 @@
       <div class="concierge-stack">
         <article class="concierge-card" aria-label="${escapeHtml(t("today.concierge.personalAria"))}">
           <p class="concierge-card-eyebrow">🌿 ${escapeHtml(t("today.concierge.personal"))}</p>
-          <h3>${escapeHtml(model.greeting||t("today.concierge.greetingFallback"))}</h3>
+          <h3>${escapeHtml(isShareAccess?t("today.hero.guestWelcome"):model.greeting||t("today.concierge.greetingFallback"))}</h3>
           ${narrative.length?`<div class="concierge-narrative">${narrative.map(line=>`<p>${escapeHtml(line)}</p>`).join("")}</div>`:""}
           ${timedHints.length?`
             <ul class="concierge-timed-hints" aria-label="${escapeHtml(t("today.concierge.currentHintsAria"))}">
@@ -3787,7 +3787,7 @@
 
   function renderPortal(){
     root.removeAttribute("aria-busy");
-    text("portalTitle",portalGreetingName?t("today.hero.welcome",{name:portalGreetingName}):t("today.hero.title"));
+    text("portalTitle",isShareAccess?t("today.hero.guestWelcome"):portalGreetingName?t("today.hero.welcome",{name:portalGreetingName}):t("today.hero.title"));
     text("tripTitle",customer.tripName||customer.tripTitle||"");
     text("portalVersion",t("common.version",{version:customer.version||"1.0"}));
     text("publicationStatus",t("today.status.label",{status:travelProgressStepLabel(customer.status)||t("today.status.defaultStatus")}));

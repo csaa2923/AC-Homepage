@@ -87,6 +87,7 @@
       "eyebrow": "Alpine Concierge Tirol",
       "title": "Witamy",
       "welcome": "Witamy, {name}",
+      "guestWelcome":"Witamy, drodzy goście!",
       "subtitle": "Twój osobisty przewodnik na dziś."
     },
     "focusAria": "Dzisiaj w skrócie",

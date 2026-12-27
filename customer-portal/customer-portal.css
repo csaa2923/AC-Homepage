@@ -929,12 +929,12 @@ h3{font-size:24px;color:var(--green)}
 .concierge-timeline-summary::-webkit-details-marker{display:none}
 .concierge-timeline-summary .concierge-card-eyebrow{margin:0}
 .concierge-timeline-toggle::before{
-  content:"Einklappen";
+  content:attr(data-expanded-label);
   color:#5a6f67;
   font-size:12px;
   font-weight:750;
 }
-.concierge-timeline-card:not([open]) .concierge-timeline-toggle::before{content:"Anzeigen"}
+.concierge-timeline-card:not([open]) .concierge-timeline-toggle::before{content:attr(data-collapsed-label)}
 .concierge-timeline{
   list-style:none;
   margin:0;

@@ -5,14 +5,15 @@
 (function(){
   "use strict";
 
-  const SUPPORTED=["de","en","it","fr"];
+  const SUPPORTED=["de","en","it","fr","pl"];
   const DEFAULT_LANG="de";
   const STORAGE_KEY="act_customer_portal_language";
   const LOCALE_BY_LANG={
     de:"de-AT",
     en:"en-GB",
     it:"it-IT",
-    fr:"fr-FR"
+    fr:"fr-FR",
+    pl:"pl-PL"
   };
 
   let activeLang=DEFAULT_LANG;

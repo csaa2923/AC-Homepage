@@ -323,13 +323,13 @@
 
     if(language==="pl"){
       if(weatherMode==="good"&&hike)lines.push("Dzisiaj zapowiada się świetna pogoda na wędrówki.");
-      else if(isBadWeather(weatherMode))lines.push("Dzisiaj możliwa jest zmienna pogoda – przygotowaliśmy alternatywy w pomieszczeniach.");
+      else if(isBadWeather(weatherMode))lines.push("Prognoza wskazuje na zmienną pogodę. Na wszelki wypadek warto rozważyć atrakcje pod dachem.");
       else if(condition)lines.push(`Dzisiejsza prognoza: ${condition}.`);
       if(hike&&weatherMode==="good")lines.push("Zalecamy rozpoczęcie między 08:30 a 09:30.");
       if(tempMax!=null&&tempMax>=24&&hike)lines.push("Pamiętaj o zabraniu odpowiedniej ilości wody.");
       if(rain>=40&&rain<70)lines.push("Później możliwe są przelotne opady.");
       if(elevationM!=null&&elevationM>=1800)lines.push("Wyżej może być chłodniej i wietrzniej.");
-      if(season==="winter")lines.push("Sprawdź godziny otwarcia kolejek górskich.");
+      if(season==="winter"&&(hike||items.some(item=>/bergbahn|seilbahn|gondel|kolejk[ai] górsk/i.test(itemTextBlob(item)))))lines.push("Warto sprawdzić godziny otwarcia kolejek górskich.");
     }else if(language==="en"){
       if(weatherMode==="good"&&hike)lines.push("Today looks like excellent hiking weather.");
       else if(isBadWeather(weatherMode))lines.push("Expect unsettled weather today — indoor options are ready.");
@@ -368,7 +368,7 @@
     const wind=toNumber(weather?.wind)??0;
     const hike=dayHasHike(items);
     const push=(de,en)=>{
-      const polish={"Ideal long-distance views today.":"Dzisiaj idealna widoczność.","Quieter trails this morning.":"Dziś rano na szlakach jest spokojniej.","Strong UV.":"Silne promieniowanie UV.","Thunderstorm risk.":"Ryzyko burzy.","Elevated rain chance.":"Podwyższone prawdopodobieństwo deszczu.","Windy on exposed sections.":"Wiatr na odsłoniętych odcinkach.","Mountain lifts may close earlier.":"Kolejki górskie mogą zamykać się wcześniej.","Local event today.":"Dzisiaj lokalne wydarzenie.","Hut closed today.":"Schronisko dziś nieczynne.","Drinking water along the route.":"Woda pitna na trasie.","Alternative route recommended.":"Zalecana trasa alternatywna.","Plan a family-friendly pace.":"Zaplanuj tempo odpowiednie dla rodziny.","Mind the altitude.":"Zwróć uwagę na wysokość."};
+      const polish={"Ideal long-distance views today.":"Dzisiaj idealna widoczność.","Quieter trails this morning.":"Dziś rano na szlakach jest spokojniej.","Strong UV.":"Silne promieniowanie UV.","Thunderstorm risk.":"Ryzyko burzy.","Elevated rain chance.":"Podwyższone prawdopodobieństwo deszczu.","Windy on exposed sections.":"Wiatr na odsłoniętych odcinkach.","Mountain lifts may close earlier.":"Kolejki górskie mogą zamykać się wcześniej.","Local event today.":"Dzisiaj lokalne wydarzenie.","Hut closed today.":"Schronisko dziś nieczynne.","Drinking water along the route.":"Woda pitna na trasie.","Alternative route recommended.":"Zalecana trasa alternatywna.","Plan a family-friendly pace.":"Warto dostosować tempo do potrzeb rodziny.","Mind the altitude.":"Należy uwzględnić wysokość nad poziomem morza."};
       hints.push({icon:"✓",text:language==="pl"?(polish[en]||en):language==="en"?en:de});
     };
 
@@ -378,7 +378,7 @@
     if(weatherMode==="storm"||(rain>=70&&[95,96,99].includes(toNumber(weather?.code)||-1)))push("Gewitterrisiko.","Thunderstorm risk.");
     else if(weatherMode==="rain")push("Regenwahrscheinlichkeit erhoeht.","Elevated rain chance.");
     if(wind>=45)push("Windig in offenen Lagen.","Windy on exposed sections.");
-    if(season==="winter"||season==="autumn")push("Bergbahn schliesst frueher.","Mountain lifts may close earlier.");
+    if((season==="winter"||season==="autumn")&&(language!=="pl"||hike||items.some(item=>/bergbahn|seilbahn|gondel|kolejk[ai] górsk/i.test(itemTextBlob(item)))))push("Bergbahn schliesst frueher.","Mountain lifts may close earlier.");
     if((Array.isArray(items)?items:[]).some(item=>/veranstaltung|konzert|markt|fest/.test(itemTextBlob(item)))){
       push("Veranstaltung im Ort.","Local event today.");
     }
@@ -440,19 +440,19 @@
         ?`Lunch stop better at ${text(hut.title)||"the hut"}.`
         :`Mittagspause besser auf ${text(hut.title)||"der Huette"}.`);
     }else if(restaurant){
-      tips.push(language==="pl"?"Zarezerwuj restaurację z wyprzedzeniem.":language==="en"?"Reserve the restaurant in advance.":"Restaurant vorher reservieren.");
+      tips.push(language==="pl"?"Warto zarezerwować stolik w restauracji z wyprzedzeniem.":language==="en"?"Reserve the restaurant in advance.":"Restaurant vorher reservieren.");
     }
     if(transfer){
-      tips.push(language==="pl"?"Zaplanuj zapas czasu na transfer.":language==="en"?"Allow buffer time for the transfer.":"Pufferzeit fuer den Transfer einplanen.");
+      tips.push(language==="pl"?"Warto uwzględnić zapas czasu na przejazd.":language==="en"?"Allow buffer time for the transfer.":"Pufferzeit fuer den Transfer einplanen.");
     }
     if((Array.isArray(items)?items:[]).some(item=>/bus|haltestelle/.test(itemTextBlob(item)))){
-      tips.push(language==="pl"?"Sprawdź bliższy przystanek autobusowy.":language==="en"?"Check the closer bus stop.":"Bushaltestelle naeher pruefen.");
+      tips.push(language==="pl"?"Warto sprawdzić, czy w pobliżu znajduje się przystanek.":language==="en"?"Check the closer bus stop.":"Bushaltestelle naeher pruefen.");
     }
     if(profile==="family"||profile==="kids"){
       tips.push(language==="pl"?"Zaplanuj krótki odpoczynek po wędrówce.":language==="en"?"Plan a short rest after the hike.":"Kurze Pause nach der Wanderung einplanen.");
     }
     if(profile==="luxury"&&restaurant){
-      tips.push(language==="pl"?"Zapytaj concierge o preferowany stolik.":language==="en"?"Ask your concierge for a preferred table.":"Bevorzugten Tisch ueber den Concierge anfragen.");
+      tips.push(language==="pl"?"W sprawie preferowanego stolika można skontaktować się z concierge.":language==="en"?"Ask your concierge for a preferred table.":"Bevorzugten Tisch ueber den Concierge anfragen.");
     }
     return tips.slice(0,4);
   }

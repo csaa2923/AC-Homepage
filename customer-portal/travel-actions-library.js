@@ -905,7 +905,7 @@
     ];
   }
 
-  function buildItemIcsEvent(item,{uidDomain="alpineconcierge.info"}={}){
+  function buildItemIcsEvent(item,{uidDomain="alpineconcierge.info",labels={}}={}){
     const source=item||{};
     const dateValue=text(source.dateValue||source.date);
     if(!dateValue)return [];
@@ -920,18 +920,18 @@
     const location=resolveAddress(source)||text(source.meetingPoint);
     const description=[
       text(source.description),
-      source.meetingPoint?`Treffpunkt: ${text(source.meetingPoint)}`:"",
-      source.notes?`Hinweise: ${text(source.notes)}`:"",
-      source.difficulty?`Schwierigkeit: ${text(source.difficulty)}`:"",
-      source.distanceKm?`Distanz: ${text(source.distanceKm)}`:"",
-      source.walkDuration?`Gehzeit: ${text(source.walkDuration)}`:""
+      source.meetingPoint?`${labels.meetingPoint||"Treffpunkt"}: ${text(source.meetingPoint)}`:"",
+      source.notes?`${labels.notes||"Hinweise"}: ${text(source.notes)}`:"",
+      source.difficulty?`${labels.difficulty||"Schwierigkeit"}: ${text(source.difficulty)}`:"",
+      source.distanceKm?`${labels.distance||"Distanz"}: ${text(source.distanceKm)}`:"",
+      source.walkDuration?`${labels.walkDuration||"Gehzeit"}: ${text(source.walkDuration)}`:""
     ].filter(Boolean).join("\\n");
     const lines=[
       "BEGIN:VEVENT",
       `UID:${icsEscape(`${text(source.id)||dateStart}-${uidDomain}`)}`,
       `DTSTAMP:${icsStamp()}`,
       "STATUS:CONFIRMED",
-      `SUMMARY:${icsEscape(source.title||"Programmpunkt")}`,
+      `SUMMARY:${icsEscape(source.title||labels.item||"Programmpunkt")}`,
       `LOCATION:${icsEscape(location)}`,
       `DESCRIPTION:${icsEscape(description).replace(/\n/g,"\\n")}`
     ];
@@ -944,7 +944,7 @@
       lines.push("BEGIN:VALARM");
       lines.push("TRIGGER:-PT30M");
       lines.push("ACTION:DISPLAY");
-      lines.push(`DESCRIPTION:${icsEscape(source.title||"Erinnerung")}`);
+      lines.push(`DESCRIPTION:${icsEscape(source.title||labels.item||"Erinnerung")}`);
       lines.push("END:VALARM");
     }
     lines.push("END:VEVENT");
@@ -952,7 +952,7 @@
   }
 
   function buildItemIcs(item,options={}){
-    const events=buildItemIcsEvent(item,{uidDomain:options.uidDomain});
+    const events=buildItemIcsEvent(item,{uidDomain:options.uidDomain,labels:options.labels});
     if(!events.length)throw new Error("Keine exportierbaren Kalendertermine vorhanden.");
     const tripTitle=text(options.tripTitle)||"Reiseprogramm";
     const timeZone=text(item?.timeZone)||DEFAULT_TIMEZONE;
@@ -982,7 +982,7 @@
       "METHOD:PUBLISH",
       `NAME:${icsEscape(tripTitle)}`,
       ...icsTimezoneBlock(options.timeZone||DEFAULT_TIMEZONE),
-      ...list.flatMap(item=>buildItemIcsEvent(item,{uidDomain:options.uidDomain})),
+      ...list.flatMap(item=>buildItemIcsEvent(item,{uidDomain:options.uidDomain,labels:options.labels})),
       "END:VCALENDAR"
     ];
     return `${lines.map(foldIcsLine).join("\r\n")}\r\n`;

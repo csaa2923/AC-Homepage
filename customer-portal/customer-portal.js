@@ -25,7 +25,9 @@
   let portalFollowUpThanks=false;
   let portalFollowUpNotice="";
   let liveWeatherByDate={};
+  let weatherRequestRevision=0;
   const root=document.getElementById("portalRoot");
+  const initialDocumentTitle=document.title;
   const travelLib=()=>window.ACTTravelActionsLibrary||null;
   const conciergeLib=()=>window.ACTConciergeAssistantLibrary||null;
   const wishUi=()=>window.ACTCustomerPortalWishes||null;
@@ -255,6 +257,7 @@
       document.documentElement.lang=active;
       document.body.setAttribute("data-portal-language",active);
     }
+    document.title=active==="pl"?t("common.portalTitle"):initialDocumentTitle;
     applyPortalI18nDom();
     document.querySelectorAll("[data-portal-lang]").forEach(btn=>{
       const isActive=normalizePortalLanguage(btn.getAttribute("data-portal-lang"))===active;
@@ -1208,7 +1211,7 @@
       :resolveNavigationUrl("","",region);
     card.innerHTML=`
       <p class="eyebrow">${escapeHtml(t("discover.recommendations.surroundingsEyebrow"))}</p>
-      <h3>${escapeHtml(region||t("discover.recommendations.regionFallback"))}</h3>
+      <h3>${escapeHtml(displayPlace(region)||t("discover.recommendations.regionFallback"))}</h3>
       <p class="discover-region-copy">${escapeHtml(t("discover.recommendations.regionCopy"))}</p>
       ${navUrl?`<div class="card-actions"><a class="button soft" href="${escapeHtml(navUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("discover.actions.openRegionMaps"))}</a></div>`:""}
     `;
@@ -1404,7 +1407,7 @@
       return {
         latitude,
         longitude,
-        name:weatherRegionLabel()!==t("today.weather.notSet")?weatherRegionLabel():`Standort aus Koordinaten ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`,
+        name:weatherRegionLabel()!==t("today.weather.notSet")?displayPlace(weatherRegionLabel()):(isPolish()?t("today.weather.coordinatesLocation",{coords:`${latitude.toFixed(4)}, ${longitude.toFixed(4)}`}):`Standort aus Koordinaten ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`),
         timezone:"auto",
         source:"customer-coordinates"
       };
@@ -1412,21 +1415,23 @@
     const name=weatherSearchName().trim();
     if(!name)throw new Error(t("today.weather.noLocation"));
     const lang=normalizePortalLanguage(i18nLib()?.getLanguage?.()||"de");
+    // Vienna is in Austria, not Wien in Missouri. The query language must never change the destination.
+    const vienna=/^(wien|vienna|wiedeń)(?:\s*[,/]\s*(österreich|austria))?$/i.test(name);
     const params=new URLSearchParams({
-      name,
-      count:"5",
-      language:lang,
+      name:vienna?"Wien":name,
+      count:vienna?"10":"5",
+      language:vienna?"de":lang,
       format:"json"
     });
     const response=await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`);
     if(!response.ok)throw new Error(`Open-Meteo Standortsuche nicht erreichbar: ${response.status}`);
     const data=await response.json();
-    const location=(data.results||[]).find(result=>validCoordinates(Number(result.latitude),Number(result.longitude)));
+    const location=(data.results||[]).find(result=>validCoordinates(Number(result.latitude),Number(result.longitude))&&(!vienna||result.country_code==="AT"));
     if(!location)throw new Error(t("today.weather.unavailable"));
     return {
       latitude:Number(location.latitude),
       longitude:Number(location.longitude),
-      name:[location.name,location.admin1,location.country].filter(Boolean).join(", "),
+      name:vienna&&isPolish()?"Wiedeń, Austria":displayPlace([location.name,location.admin1,location.country].filter(Boolean).join(", ")),
       country:location.country_code||"",
       timezone:location.timezone||"auto",
       source:"open-meteo-geocoding"
@@ -1525,9 +1530,12 @@
   function weatherForDate(dateValue){
     const key=String(dateValue||"").trim();
     if(!key)return null;
-    if(liveWeatherByDate[key])return liveWeatherByDate[key];
+    const live=liveWeatherByDate[key];
     const days=Array.isArray(customer?.weather?.days)?customer.weather.days:[];
-    return days.find(day=>String(day.date||"").trim()===key)||null;
+    const day=live||days.find(day=>String(day.date||"").trim()===key)||null;
+    if(day&&day.code!=null){const condition=weatherCodeText(day.code);return {...day,condition,summary:condition};}
+    // No reliable localized condition is known before the first live response.
+    return day&&isPolish()?null:day;
   }
 
   function itemForTravelActions(item){
@@ -1583,21 +1591,21 @@
         buttons.push(`<a class="button soft" href="${escapeHtml(actions.maps?.url||"#")}" target="_blank" rel="noopener noreferrer" data-travel-open-maps="1" data-travel-item="${travelPayload}">${escapeHtml(translateTravelActionLabel(actions.maps?.label,"itinerary.actions.openMap"))}</a>`);
       }
       if(actions.navigation.show)buttons.push(`<a class="button ${compact?"soft":"primary"}" href="${escapeHtml(actions.navigation.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(translateTravelActionLabel(actions.navigation.label,"itinerary.actions.openNavigation"))}</a>`);
-      else if(actions.navigation.hint&&mode!=="toolbar")buttons.push(`<p class="travel-nav-missing">${escapeHtml(actions.navigation.hint)}</p>`);
+      else if(actions.navigation.hint&&mode!=="toolbar")buttons.push(`<p class="travel-nav-missing">${escapeHtml(t("today.actions.missingStart"))}</p>`);
       if(actions.gpx.show){
-        buttons.push(`<a class="button soft" href="${escapeHtml(actions.gpx.url)}" download="${escapeHtml(actions.gpx.fileName||"route.gpx")}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.gpx.label)}${actions.gpx.fileSizeLabel?` (${escapeHtml(actions.gpx.fileSizeLabel)})`:""}</a>`);
+        buttons.push(`<a class="button soft" href="${escapeHtml(actions.gpx.url)}" download="${escapeHtml(actions.gpx.fileName||"route.gpx")}" target="_blank" rel="noopener noreferrer">${escapeHtml(isPolish()?t("itinerary.actions.downloadRoute"):actions.gpx.label)}${actions.gpx.fileSizeLabel?` (${escapeHtml(actions.gpx.fileSizeLabel)})`:""}</a>`);
       }
-      if(actions.kml.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.kml.url)}" download="${escapeHtml(actions.kml.fileName||"route.kml")}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.kml.label)}</a>`);
+      if(actions.kml.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.kml.url)}" download="${escapeHtml(actions.kml.fileName||"route.kml")}" target="_blank" rel="noopener noreferrer">${escapeHtml(isPolish()?t("itinerary.actions.downloadKml"):actions.kml.label)}</a>`);
     }
     if(includeSecondary){
-      if(actions.komoot.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.komoot.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.komoot.label)}</a>`);
-      if(actions.outdooractive.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.outdooractive.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.outdooractive.label)}</a>`);
-      if(actions.calendar.show)buttons.push(`<button class="button soft" type="button" data-calendar-id="${escapeHtml(item.id)}">${escapeHtml(t("service.actions.saveCalendar"))}</button>`);
-      if(actions.ticketQr.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.ticketQr.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.ticketQr.label)}</a>`);
-      if(actions.ticketPdf.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.ticketPdf.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.ticketPdf.label)}</a>`);
-      if(actions.voucher.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.voucher.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(actions.voucher.label)}</a>`);
+      if(actions.komoot.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.komoot.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(isPolish()?t("itinerary.actions.openKomoot"):actions.komoot.label)}</a>`);
+      if(actions.outdooractive.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.outdooractive.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(isPolish()?t("itinerary.actions.openOutdooractive"):actions.outdooractive.label)}</a>`);
+      if(actions.calendar.show)buttons.push(`<button class="button soft" type="button" data-calendar-id="${escapeHtml(item.id)}">${escapeHtml(isPolish()?t("itinerary.actions.saveItemCalendar"):t("service.actions.saveCalendar"))}</button>`);
+      if(actions.ticketQr.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.ticketQr.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(isPolish()?t("itinerary.actions.openTicketQr"):actions.ticketQr.label)}</a>`);
+      if(actions.ticketPdf.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.ticketPdf.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(isPolish()?t("itinerary.actions.openPdf"):actions.ticketPdf.label)}</a>`);
+      if(actions.voucher.show)buttons.push(`<a class="button soft" href="${escapeHtml(actions.voucher.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(isPolish()?t("itinerary.actions.openVoucher"):actions.voucher.label)}</a>`);
     }
-    const hint=includeToolbar&&actions.gpx.show&&!compact?`<p class="travel-offline-hint">${escapeHtml(actions.meta.offlineHint)}</p>`:"";
+    const hint=includeToolbar&&actions.gpx.show&&!compact?`<p class="travel-offline-hint">${escapeHtml(isPolish()?t("itinerary.route.offlineHint"):actions.meta.offlineHint)}</p>`:"";
     return `${buttons.join("")}${hint}`;
   }
 
@@ -1712,7 +1720,7 @@
     }
     if(!buttons.length)return "";
     const hint=toolbar.gpx?.show
-      ?`<p class="travel-offline-hint">${escapeHtml(companion?.meta?.offlineHint||"GPX-Datei jetzt herunterladen und in Ihrer bevorzugten Navigations-App offline nutzen.")}</p>`
+      ?`<p class="travel-offline-hint">${escapeHtml(isPolish()?t("itinerary.route.offlineHint"):companion?.meta?.offlineHint||"GPX-Datei jetzt herunterladen und in Ihrer bevorzugten Navigations-App offline nutzen.")}</p>`
       :"";
     return `<div class="hike-toolbar card-actions" aria-label="${escapeHtml(t("itinerary.route.toolbarAria"))}">${buttons.join("")}${hint}</div>`;
   }
@@ -1723,7 +1731,7 @@
     const mapsUrl=travelLib()?.markerMapsUrl?.(marker)||`https://www.google.com/maps/search/?api=1&query=${marker.latitude},${marker.longitude}`;
     return `
       <div class="hike-marker-popup">
-        <strong>${escapeHtml(marker.icon||"📌")} ${escapeHtml(marker.name||"Hinweis")}</strong>
+        <strong>${escapeHtml(marker.icon||"📌")} ${escapeHtml(marker.name||t("itinerary.labels.note"))}</strong>
         <p>${escapeHtml(marker.label||marker.category||"")}</p>
         ${marker.description?`<p>${escapeHtml(marker.description)}</p>`:""}
         ${marker.distanceLabel?`<p class="hike-marker-distance">${escapeHtml(marker.distanceLabel)}</p>`:""}
@@ -2163,7 +2171,7 @@
       ?`${weather.condition||weather.summary||t("itinerary.labels.weather")}${tempMin!==null&&tempMax!==null?` · ${tempMin}–${tempMax}°C`:""}`
       :"";
     const rows=[
-      [t("itinerary.labels.address"),meta.address||item.address||""],
+      [t("itinerary.labels.address"),escapeHtml(displayPlace(meta.address||item.address||""))],
       omitTravelStats?null:[t("itinerary.labels.difficulty"),meta.difficulty||""],
       omitTravelStats?null:[t("itinerary.labels.distance"),meta.distanceKm||""],
       omitTravelStats?null:[t("itinerary.labels.walkDuration"),meta.walkDuration||""],
@@ -2229,7 +2237,7 @@
         return t("itinerary.days.daysNights",{
           days:nights+1,
           nights,
-          nightsLabel:nights===1?t("itinerary.days.night"):t("itinerary.days.nights")
+          nightsLabel:isPolish()?(nights===1?"noc":(nights%10>=2&&nights%10<=4&&!(nights%100>=12&&nights%100<=14)?"noce":"nocy")):nights===1?t("itinerary.days.night"):t("itinerary.days.nights")
         });
       }
     }
@@ -2271,7 +2279,7 @@
 
   function renderItineraryOverview(){
     text("itineraryPeriod",tripPeriod()||"");
-    text("itineraryRegion",customer.region||customer.weatherLocationName||"");
+    text("itineraryRegion",displayPlace(customer.region||customer.weatherLocationName||""));
     text("itineraryDuration",tripDurationLabel()||"");
     document.querySelectorAll(".itinerary-overview-item").forEach(item=>{
       const value=item.querySelector("strong");
@@ -2311,8 +2319,66 @@
 
   function itemDate(item){
     if(item.dateValue&&item.endDateValue&&item.endDateValue!==item.dateValue)return `${formatDateValue(item.dateValue)} - ${formatDateValue(item.endDateValue)}`;
-    if(item.date)return item.date;
-    return formatDateValue(item.dateValue);
+    if(item.dateValue)return formatDateValue(item.dateValue);
+    if(item.date)return formatDateValue(item.date);
+    return "";
+  }
+
+  function isPolish(){
+    return i18nLib()?.getLanguage?.()==="pl";
+  }
+
+  // Translate display text only. Source addresses, map URLs, IDs and bookings
+  // are intentionally left intact.
+  function displayPlace(value){
+    const raw=String(value??"").trim();
+    if(!isPolish()||!raw)return raw;
+    const exact={
+      "Wiener Staatsoper, Wien":"Wiedeńska Opera Państwowa (Wiener Staatsoper), Wiedeń",
+      "Haus der Musik, Wien":"Dom Muzyki (Haus der Musik), Wiedeń",
+      "Schloss Belvedere, Wien":"Pałac Belweder, Wiedeń",
+      "Votivkirche Wien, Wien":"Kościół Wotywny (Votivkirche), Wiedeń",
+      "Wiener Prater, Wien":"Prater, Wiedeń",
+      "Time Travel Vienna, Wien":"Time Travel Vienna, Wiedeń",
+      "Wien, Bundesland Wien, Österreich":"Wiedeń, Austria",
+      "Wien, Wien, Österreich":"Wiedeń, Austria"
+    };
+    return exact[raw]||raw.replace(/\b(?:Wien|Vienna)\b/gi,"Wiedeń")
+      .replace(/\bTirol\b/g,"Tyrol").replace(/Österreich/g,"Austria")
+      .replace(/\bWinterprogramm\b/g,"program zimowy");
+  }
+
+  function displayCompanions(value){
+    if(isPolish()&&/^(Keine Reisenden|Keine Mitreisenden|No travellers|No travelers)$/i.test(String(value||"").trim())){
+      return t("today.labels.companionsUnknown");
+    }
+    return value;
+  }
+
+  function displayEmergency(value){
+    const raw=String(value??"");
+    if(!isPolish())return raw;
+    return raw.replace(/Pers(?:ö|oe)nlicher Notfallkontakt/gi,"Osobisty kontakt w nagłych wypadkach")
+      .replace(/Euro-Notruf/gi,"Europejski numer alarmowy")
+      .replace(/\bRettung\b/g,"pogotowie ratunkowe")
+      .replace(/\bPolizei\b/g,"policja")
+      .replace(/\bFeuerwehr\b/g,"straż pożarna");
+  }
+
+  function polishProgramText(value){
+    return String(value??"")
+      .replace(/Time Travel Wien\b/g,"Time Travel Vienna")
+      .replace(/STAŁY PUNKT PROGRAMU/g,"stały punkt programu")
+      .replace(/Przerwa na lunch/g,"Przerwa na obiad")
+      .replace(/Jezioro łabędzie/g,"„Jezioro łabędzie”")
+      .replace(/Rezerwacja nie jest potwierdzona\./g,"Rezerwacja nie została potwierdzona.")
+      .replace(/jeśli ma się odbyć tylko raz, wybierzcie jeden z terminów\./g,"jeśli wystarczy jedna wizyta, można wybrać jeden z terminów.")
+      .replace(/ustalcie kolejność na miejscu\./g,"kolejność można ustalić na miejscu.")
+      .replace(/wybierzcie kawiarnię i ustalcie godzinę\./g,"kawiarnię i godzinę można uzgodnić na miejscu.")
+      .replace(/Sprawdźcie, które sklepy otwierają się od 09:00\./g,"Warto sprawdzić, które sklepy otwierają się o godz. 09:00.")
+      .replace(/Jeśli odwiedziliście go w poniedziałek, uzgodnijcie powtórną wizytę\./g,"Jeśli wizyta odbyła się już w poniedziałek, można zrezygnować z powtórki lub uzgodnić ponowną wizytę.")
+      .replace(/osobno sprawdźcie godziny otwarcia młyna i kawiarni/g,"godziny otwarcia diabelskiego młyna i kawiarni warto sprawdzić osobno")
+      .replace(/Czas przejścia jest szacunkowy\./g,"Orientacyjny czas dojścia.");
   }
 
   // Localized view only: never mutate the published program or booking data.
@@ -2327,7 +2393,7 @@
     markers.forEach((match,index)=>{
       translations[match[1].toLowerCase()]=raw.slice(match.index+match[0].length,markers[index+1]?.index??raw.length).trim();
     });
-    const translated=translations[lang];
+    const translated=lang==="pl"?polishProgramText(translations[lang]):translations[lang];
     if(!translated)return item;
     const split=translated.search(/\.\s+(?=[\p{Lu}])/u);
     const title=(split>=0?translated.slice(0,split):translated).replace(/\.$/,"").trim();
@@ -2335,6 +2401,12 @@
     // Translated paragraphs already contain the title and note. Keep the whole
     // translation where there is no sentence boundary; preserve original source
     // text via the German view and unchanged published payload.
+    if(lang==="pl"){
+      // The supplied PL paragraph already translates both title and original notes.
+      // Avoid showing the same description two or three times.
+      const translatedNote=item.notes?(remainder||(/stały punkt programu/i.test(title)?"Stały punkt programu.":translated)):"";
+      return {...item,title:title||item.title,description:item.notes?"":remainder,shortDescription:"",notes:translatedNote||item.notes};
+    }
     return {...item,title:title||item.title,description:remainder||translated,
       notes:item.notes?(remainder||translated):item.notes};
   }
@@ -2344,10 +2416,14 @@
     const lang=i18nLib()?.getLanguage?.()||"de";
     const labels={
       fruehstueck:["Breakfast","Śniadanie"],frühstück:["Breakfast","Śniadanie"],
-      mittagessen:["Lunch","Lunch"],abendessen:["Dinner","Kolacja"],
+      mittagessen:["Lunch","Obiad"],abendessen:["Dinner","Kolacja"],
       ticket:["Ticket","Bilet"],aktivitaet:["Activity","Aktywność"],aktivität:["Activity","Aktywność"],
       shopping:["Shopping","Zakupy"],termin:["Appointment","Spotkanie"],
-      restaurant:["Restaurant","Restauracja"],freizeit:["Leisure","Czas wolny"],transfer:["Transfer","Transfer"]
+      restaurant:["Restaurant","Restauracja"],freizeit:["Leisure","Czas wolny"],transfer:["Transfer","Transfer"],
+      kultur:["Culture","Kultura"],museum:["Museum","Muzeum"],hotel:["Hotel","Hotel"],unterkunft:["Accommodation","Zakwaterowanie"],
+      wanderung:["Hiking","Wędrówka"],spaziergang:["Walk","Spacer"],besichtigung:["Sightseeing","Zwiedzanie"],
+      anreise:["Arrival","Przyjazd"],abreise:["Departure","Wyjazd"],transport:["Transport","Transport"],
+      flug:["Flight","Lot"],zug:["Train","Pociąg"],konzert:["Concert","Koncert"],veranstaltung:["Event","Wydarzenie"]
     };
     return ["en","pl"].includes(lang)?labels[raw.toLowerCase()]?.[lang==="pl"?1:0]||raw:raw;
   }
@@ -2524,8 +2600,8 @@
     const customerNumber=portalCustomerNumber(customer);
     const items=[
       [t("today.labels.tripPeriod"),tripPeriod()],
-      [t("today.labels.region"),customer.region],
-      [t("today.labels.companions"),customer.companions],
+      [t("today.labels.region"),displayPlace(customer.region)],
+      [t("today.labels.companions"),displayCompanions(customer.companions)],
       [t("today.labels.tripStatus"),travelProgressStepLabel(customer.status)],
       [t("today.labels.countdown"),daysUntil(customer.startDate||customer.startDatePlain)],
       [t("today.labels.concierge"),customer.concierge],
@@ -2540,8 +2616,8 @@
     const steps=[...travelProgressSteps];
     if(customer.status&&!steps.includes(customer.status))steps.push(customer.status);
     const currentIndex=steps.indexOf(customer.status);
-    const doneIndex=Math.max(currentIndex,0);
-    const percentage=steps.length>1?(doneIndex/(steps.length-1))*100:0;
+    const doneIndex=travelProgressSteps.includes(customer.status)?Math.max(currentIndex,0):-1;
+    const percentage=steps.length>1?(Math.max(0,doneIndex)/(steps.length-1))*100:0;
     const fill=el("progressFill");
     if(fill)fill.style.width=`${percentage}%`;
     setHtml("statusSteps",steps.map((step,index)=>`
@@ -2566,7 +2642,7 @@
       <div>
         <p class="eyebrow">${escapeHtml(t("today.schedule.title"))}</p>
         <h3>${escapeHtml(next.startTime||"")} ${escapeHtml(next.title||"")}</h3>
-        <p>${escapeHtml(next.meetingPoint||"")}</p>
+        <p>${escapeHtml(displayPlace(next.meetingPoint||""))}</p>
       </div>
       <div class="card-actions compact-actions">
         <button class="button primary" type="button" data-app-nav="itinerary" data-scroll-to="${escapeHtml(detail)}">${escapeHtml(t("today.actions.showDetails"))}</button>
@@ -2727,7 +2803,7 @@
         <span class="timeline-date">${escapeHtml(itemDate(item))}</span>
         <span class="timeline-time">${escapeHtml(item.startTime||"")}</span>
         <span class="timeline-title">${escapeHtml(item.title||"")}</span>
-        <span class="timeline-place">${escapeHtml(item.meetingPoint||"")}</span>
+        <span class="timeline-place">${escapeHtml(displayPlace(item.meetingPoint||""))}</span>
         <span class="tag">${escapeHtml(displayProgramStatus(item))}</span>
       </a>
     `).join(""));
@@ -2785,7 +2861,7 @@
           <details class="concierge-card concierge-timeline-card" open>
             <summary class="concierge-timeline-summary">
               <span class="concierge-card-eyebrow">${escapeHtml(t("today.concierge.timeline"))}</span>
-              <span class="concierge-timeline-toggle" aria-hidden="true"></span>
+              <span class="concierge-timeline-toggle" aria-hidden="true" data-expanded-label="${escapeHtml(t("common.actions.showLess"))}" data-collapsed-label="${escapeHtml(t("common.actions.showMore"))}"></span>
             </summary>
             <ol class="concierge-timeline" aria-label="${escapeHtml(t("today.concierge.timelineAria"))}">
               ${timelineEvents.map(event=>`
@@ -2797,7 +2873,7 @@
                       <span class="concierge-timeline-label">${escapeHtml(event.label||"")}</span>
                     </div>
                     <strong>${escapeHtml(event.title||"")}</strong>
-                    ${event.text?`<p>${escapeHtml(event.text)}</p>`:""}
+                    ${event.text?`<p>${escapeHtml(displayPlace(event.text))}</p>`:""}
                   </div>
                 </li>
               `).join("")}
@@ -2906,9 +2982,9 @@
     return [
       [t("itinerary.labels.time"),timeRange],
       [t("itinerary.labels.category"),programCategoryLabel(item.category)],
-      [t("itinerary.labels.location"),item.location||item.address||item.locationAddress||""],
+      [t("itinerary.labels.location"),displayPlace(item.location||item.address||item.locationAddress||"")],
       [t("itinerary.labels.duration"),item.duration],
-      [t("itinerary.labels.meetingPoint"),item.meetingPoint],
+      [t("itinerary.labels.meetingPoint"),displayPlace(item.meetingPoint)],
       [t("itinerary.labels.notes"),item.notes||linked?.customerNote||""],
       [t("itinerary.labels.contact"),item.contactPerson],
       [t("itinerary.labels.phone"),item.phone],
@@ -3149,14 +3225,14 @@
       const primaryMeta=definitionList([
         [t("itinerary.labels.date"),itemDate(item)],
         [t("itinerary.labels.time"),`${item.startTime||""}${item.endTime?` - ${item.endTime}`:""}`],
-        [t("itinerary.labels.meetingPoint"),item.meetingPoint]
+        [t("itinerary.labels.meetingPoint"),escapeHtml(displayPlace(item.meetingPoint))]
       ]);
       const secondaryMeta=definitionList([
         [t("itinerary.labels.duration"),item.duration],
         ...travelMetaRows(item,{omitTravelStats,omitWeather}),
         [t("itinerary.labels.provider"),linked?.provider||""],
         [t("itinerary.labels.outfit"),item.outfit],
-        [t("itinerary.labels.notes"),item.notes],
+        [t("itinerary.labels.notes"),escapeHtml(item.notes)],
         [t("itinerary.labels.contactPerson"),item.contactPerson],
         [t("itinerary.labels.phone"),item.phone],
         [t("itinerary.labels.documents"),item.documents&&item.documents.length?item.documents.join(", "):""]
@@ -3167,7 +3243,7 @@
           <p class="eyebrow program-detail-eyebrow">${escapeHtml([programCategoryLabel(item.category),statusLabel].filter(hasDisplayValue).join(" · ")||t("itinerary.labels.programItem"))}</p>
           <h3>${escapeHtml(item.title||"")}</h3>
           ${primaryMeta}
-          <p class="program-detail-copy">${escapeHtml(item.description||"")}</p>
+          ${item.description?`<p class="program-detail-copy">${escapeHtml(item.description)}</p>`:""}
           ${companionParts.intro}
           ${linked?.customerNote?`<p class="booking-customer-note"><strong>${escapeHtml(t("itinerary.labels.note"))}:</strong> ${escapeHtml(linked.customerNote)}</p>`:""}
           ${secondaryMeta}
@@ -3206,14 +3282,14 @@
       const navUrl=booking.navigationUrl||"";
       return `
         <article class="portal-booking-card">
-          <span class="tag">${escapeHtml(booking.type||"")} · ${meta.icon} ${escapeHtml(translateProgramStatus(booking.bookingStatus)||booking.bookingStatus||"")}</span>
+          <span class="tag">${escapeHtml(programCategoryLabel(booking.type||""))} · ${meta.icon} ${escapeHtml(translateProgramStatus(booking.bookingStatus)||booking.bookingStatus||"")}</span>
           <h3>${escapeHtml(booking.title||t("itinerary.labels.booking"))}</h3>
           <p class="muted">${escapeHtml(booking.provider||"")}</p>
           ${definitionList([
             [t("itinerary.labels.date"),booking.date?formatDateValue(booking.date):""],
             [t("itinerary.labels.time"),booking.startTime?`${booking.startTime}${booking.endTime?` - ${booking.endTime}`:""}`:""],
-            [t("itinerary.labels.meetingPoint"),booking.meetingPoint||""],
-            [t("itinerary.labels.address"),booking.address||""],
+            [t("itinerary.labels.meetingPoint"),escapeHtml(displayPlace(booking.meetingPoint||""))],
+            [t("itinerary.labels.address"),escapeHtml(displayPlace(booking.address||""))],
             [t("itinerary.labels.note"),booking.customerNote||""]
           ])}
           <div class="card-actions">
@@ -3289,7 +3365,7 @@
     setHtml("weatherCard",`
       <p class="eyebrow">${escapeHtml(t("today.weather.eyebrow"))}</p>
       <h2>${escapeHtml(t("today.weather.cardTitle"))}</h2>
-      <p id="weatherLocationLabel"><strong>${escapeHtml(t("today.weather.forLocation"))}</strong> ${escapeHtml(weatherRegionLabel())}</p>
+      <p id="weatherLocationLabel"><strong>${escapeHtml(t("today.weather.forLocation"))}</strong> ${escapeHtml(displayPlace(weatherRegionLabel()))}</p>
       <div class="weather-days" id="weatherDays">
         <div class="weather-day"><strong>${escapeHtml(t("today.weather.loadingTitle"))}</strong><span>${escapeHtml(t("today.weather.loadingCopy"))}</span></div>
       </div>
@@ -3317,11 +3393,13 @@
   }
 
   async function updateOpenMeteoWeather(){
+    const revision=++weatherRequestRevision;
     const target=document.getElementById("weatherDays");
     const meta=document.getElementById("weatherMeta");
     if(!target)return;
     try{
       const result=await loadOpenMeteoWeather();
+      if(revision!==weatherRequestRevision)return;
       const days=result.days||[];
       if(!days.length)throw new Error("Keine Wettertage erhalten.");
       liveWeatherByDate={};
@@ -3334,6 +3412,7 @@
         customer.weather.days=days.map(day=>({
           date:day.date,
           label:day.label,
+          code:day.code,
           tempMin:day.tempMin,
           tempMax:day.tempMax,
           icon:day.symbol||day.icon||"",
@@ -3347,10 +3426,12 @@
       safeRender("concierge",renderConciergeAssistant);
       safeRender("dayTimelines",renderDayTimelines);
     }catch(error){
+      if(revision!==weatherRequestRevision)return;
       console.warn("[ACT Portal] Open-Meteo nicht verfügbar:",error&&error.message?error.message:"Fehler");
-      const message=error&&error.message?error.message:t("today.weather.loadFailed");
+      const range=weatherQueryRange();
+      const message=isPolish()?(range.message||t("today.weather.loadFailed")):error&&error.message?error.message:t("today.weather.loadFailed");
       target.innerHTML=weatherUnavailableMarkup(message);
-      if(meta)meta.innerHTML=`<p class="weather-meta"><span>${escapeHtml(t("today.weather.sourceUnavailable"))}</span><span>${escapeHtml(weatherSearchName()||t("today.weather.noLocation"))}</span></p>`;
+      if(meta)meta.innerHTML=`<p class="weather-meta"><span>${escapeHtml(t("today.weather.sourceUnavailable"))}</span><span>${escapeHtml(displayPlace(weatherSearchName())||t("today.weather.noLocation"))}</span></p>`;
     }
   }
 
@@ -3432,7 +3513,7 @@
     const whatsappDisplay=hasDisplayValue(contact.whatsapp)?String(contact.whatsapp).trim():(hasDisplayValue(customer.whatsapp)?String(customer.whatsapp).trim():"");
     const phoneHref=serviceTelHref(phone);
     const hasReachability=[phone,email,whatsappDisplay,contact.emergency,contact.localEmergency].some(hasDisplayValue);
-    const waHref=whatsappLink(customer.whatsapp,"Hallo Alpine Concierge Tirol, ich habe eine Frage zu meinem Reiseprogramm.");
+    const waHref=whatsappLink(customer.whatsapp,t("common.messages.whatsappQuestion"));
     const primaryActions=[
       `<a class="button primary" href="${waHref}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(t("service.aria.openWhatsApp"))}">${escapeHtml(t("service.actions.openWhatsApp"))}</a>`,
       phoneHref?`<a class="button soft" href="${escapeHtml(phoneHref)}" aria-label="${escapeHtml(t("service.aria.call"))}">${escapeHtml(t("service.actions.call"))}</a>`:"",
@@ -3451,8 +3532,8 @@
         [t("service.contact.phone"),phoneHref?`<a href="${escapeHtml(phoneHref)}">${escapeHtml(phone)}</a>`:phone],
         [t("service.contact.whatsapp"),whatsappDisplay],
         [t("service.contact.email"),email?`<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`:""],
-        [t("service.contact.emergency"),contact.emergency],
-        [t("service.contact.localEmergency"),contact.localEmergency]
+        [t("service.contact.emergency"),escapeHtml(displayEmergency(contact.emergency))],
+        [t("service.contact.localEmergency"),escapeHtml(displayEmergency(contact.localEmergency))]
       ]):`<p class="service-empty-copy">${escapeHtml(t("service.empty.care"))}</p>`}
       <div class="card-actions service-contact-actions-primary">${primaryActions}</div>
     `);
@@ -3579,7 +3660,8 @@
     const lib=travelLib();
     if(lib?.buildTripIcs){
       return lib.buildTripIcs(items,{
-        tripTitle:customer.tripName||"Reiseprogramm",
+        tripTitle:displayPlace(customer.tripName)||t("navigation.itinerary"),
+        labels:{meetingPoint:t("itinerary.labels.meetingPoint"),notes:t("itinerary.labels.notes"),difficulty:t("itinerary.labels.difficulty"),distance:t("itinerary.labels.distance"),walkDuration:t("itinerary.labels.walkDuration"),item:t("itinerary.labels.programItem")},
         uidDomain:`${customerId||"guest"}@alpineconcierge.info`
       });
     }
@@ -3626,7 +3708,7 @@
       const content=buildIcsContent([item]);
       openIcsFile(content,`${item.dateValue}-${item.id}.ics`);
     }catch(error){
-      window.alert(error.message||t("itinerary.calendar.exportFailed"));
+      window.alert(isPolish()?t("itinerary.calendar.exportFailed"):error.message||t("itinerary.calendar.exportFailed"));
     }
   }
 
@@ -3635,7 +3717,7 @@
       const content=buildIcsContent(programItems());
       openIcsFile(content,`${customerId||"reise"}-programm.ics`);
     }catch(error){
-      window.alert(error.message||t("itinerary.calendar.exportFailed"));
+      window.alert(isPolish()?t("itinerary.calendar.exportFailed"):error.message||t("itinerary.calendar.exportFailed"));
     }
   }
 
@@ -3788,7 +3870,7 @@
   function renderPortal(){
     root.removeAttribute("aria-busy");
     text("portalTitle",isShareAccess?t("today.hero.guestWelcome"):portalGreetingName?t("today.hero.welcome",{name:portalGreetingName}):t("today.hero.title"));
-    text("tripTitle",customer.tripName||customer.tripTitle||"");
+    text("tripTitle",displayPlace(customer.tripName||customer.tripTitle||""));
     text("portalVersion",t("common.version",{version:customer.version||"1.0"}));
     text("publicationStatus",t("today.status.label",{status:travelProgressStepLabel(customer.status)||t("today.status.defaultStatus")}));
     text("updatedAt",t("today.status.updated",{date:customer.updatedAt||""}));

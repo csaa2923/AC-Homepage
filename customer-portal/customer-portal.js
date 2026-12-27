@@ -1084,6 +1084,7 @@
       const modelContext=lib.resolveConciergeForPortal?.({
         customer,
         days:groupedProgram(),
+        language:["de","en","pl"].includes(i18nLib()?.getLanguage?.())?i18nLib().getLanguage():undefined,
         weatherForDate,
         now:new Date()
       })||{};
